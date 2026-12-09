@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "LostItem": {
+      "title": "LostItem",
+      "description": "A registered lost-and-found item stored in custody until returned.",
+      "type": "object",
+      "properties": {
+        "itemName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the found item (물품명)."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Category of the item (분류)."
+        },
+        "foundLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Location where the item was found (발견 장소)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["보관중", "반환완료"],
+          "description": "Current custody status of the item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was last updated."
+        }
+      },
+      "required": [
+        "itemName",
+        "category",
+        "foundLocation",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/lost_items/{itemId}": {
+      "schema": { "$ref": "#/entities/LostItem" },
+      "description": "Collection of lost-and-found items tracked by custody status."
+    }
+  }
+}

@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Validation Blueprint: LostItem
+    function isValidLostItem(data) {
+      return data.keys().hasAll(['itemName', 'category', 'foundLocation', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['itemName', 'category', 'foundLocation', 'status', 'createdAt', 'updatedAt'])
+        && data.itemName is string
+        && data.itemName.size() >= 1
+        && data.itemName.size() <= 80
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 40
+        && data.foundLocation is string
+        && data.foundLocation.size() >= 1
+        && data.foundLocation.size() <= 80
+        && data.status is string
+        && (data.status == '보관중' || data.status == '반환완료')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Lost & Found public board collection (no PII stored)
+    match /lost_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.status in ['보관중', '반환완료'];
+
+      allow create: if isValidId(itemId)
+        && isValidLostItem(incoming())
+        && incoming().status == '보관중'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(itemId)
+        && isValidLostItem(incoming())
+        && existing().status == '보관중'
+        && incoming().status == '반환완료'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().itemName == existing().itemName
+        && incoming().category == existing().category
+        && incoming().foundLocation == existing().foundLocation
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "분실물 보관 대장",
+  "description": "물품명, 분류, 발견 장소를 기록하고 보관 및 반환 상태를 관리하는 분실물 관리 웹페이지",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
